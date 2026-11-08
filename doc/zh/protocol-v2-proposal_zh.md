@@ -370,6 +370,34 @@ Response data：
 
 读取历史版本是回滚前的预览步骤；回滚本身是一次普通 `memory-update`，其 content 复制目标版本（§7.5）。回滚永不删除版本。
 
+### 7.3.1 `memory-digest`
+
+只读极简摘要命令，返回指定工作区中处于 `active` 状态且在可选 Unix 时间戳（`since`）之后更新的记忆摘要，供 TS Adapter 的 `agent/pre-step` 钩子做上下文主动注入。
+
+请求 `data`：
+```json
+{
+  "workspace_id": 1,
+  "limit": 5,
+  "since": 1735000000
+}
+```
+响应 `data`：
+```json
+{
+  "memories": [
+    {
+      "id": "mem_01",
+      "kind": "fact",
+      "label": "auth",
+      "version": 2,
+      "snippet": "登录鉴权已从 JWT 切换为 OAuth2...",
+      "updated_at": "2026-12-12T20:00:00+08:00"
+    }
+  ]
+}
+```
+
 ### 7.3 `memory-list`
 
 Request：

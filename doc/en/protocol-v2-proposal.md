@@ -370,6 +370,34 @@ Any state may be read. A missing memory returns `memory_not_found`.
 
 Reading a historical version is the preview step for a rollback; a rollback itself is an ordinary `memory-update` whose content copies the target version (§7.5). Rollback never deletes versions.
 
+### 7.3.1 `memory-digest`
+
+Read-only compact summary of active memories updated after an optional Unix timestamp (`since`), used by the adapter's pre-step hook for proactive context injection.
+
+Request `data`:
+```json
+{
+  "workspace_id": 1,
+  "limit": 5,
+  "since": 1735000000
+}
+```
+Response `data`:
+```json
+{
+  "memories": [
+    {
+      "id": "mem_01",
+      "kind": "fact",
+      "label": "auth",
+      "version": 2,
+      "snippet": "Switched login auth from JWT to OAuth2...",
+      "updated_at": "2026-12-12T20:00:00+08:00"
+    }
+  ]
+}
+```
+
 ### 7.3 `memory-list`
 
 Request:
