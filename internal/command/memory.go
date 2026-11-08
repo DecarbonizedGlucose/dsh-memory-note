@@ -43,8 +43,24 @@ func memorySearch(ctx context.Context, storeRoot, sessionID string, cfg config.C
 		return protocol.MemorySearchData{}, err
 	}
 	defer tx.Rollback()
+	var sCursor *searchCursor
+	if request.Cursor != nil {
+		cursorKey, err := run.metaStore.CursorKey(ctx)
+		if err != nil {
+			return protocol.MemorySearchData{}, err
+		}
+		decoded, err := decodeSearchCursor(cursorKey, *request.Cursor)
+		if err != nil {
+			return protocol.MemorySearchData{}, err
+		}
+		sCursor = decoded
+	}
+
 	query := buildFTSQuery(terms)
 	candidateLimit := limit * 4
+	if sCursor != nil && candidateLimit < 128 {
+		candidateLimit = 128
+	}
 	if candidateLimit < 32 {
 		candidateLimit = 32
 	}
@@ -141,13 +157,30 @@ func memorySearch(ctx context.Context, storeRoot, sessionID string, cfg config.C
 		}
 		return hits[i].ID < hits[j].ID
 	})
+	if sCursor != nil {
+		filtered := hits[:0]
+		for _, h := range hits {
+			if afterSearchCursor(h, *sCursor) {
+				filtered = append(filtered, h)
+			}
+		}
+		hits = filtered
+	}
+	var nextCursor *string
 	if len(hits) > limit {
 		hits = hits[:limit]
+		last := hits[len(hits)-1]
+		cursorKey, err := run.metaStore.CursorKey(ctx)
+		if err != nil {
+			return protocol.MemorySearchData{}, err
+		}
+		encoded := encodeSearchCursor(cursorKey, last.Score, last.UpdatedAt.Unix(), last.ID)
+		nextCursor = &encoded
 	}
 	if err := run.Commit(ctx); err != nil {
 		return protocol.MemorySearchData{}, err
 	}
-	return protocol.MemorySearchData{Memories: hits}, nil
+	return protocol.MemorySearchData{Memories: hits, NextCursor: nextCursor}, nil
 }
 
 func memoryList(ctx context.Context, storeRoot, sessionID, raw string) (protocol.MemoryListData, error) {
@@ -242,27 +275,21 @@ type listCursor struct {
 	MemoryID  string `json:"memory_id"`
 }
 
-// encodeCursor signs the keyset payload with the per-HOME HMAC key so that a
-// caller cannot forge or alter a cursor and silently change the pagination
-// starting point.
-func encodeCursor(key []byte, updatedAt int64, memoryID string) string {
-	raw, _ := json.Marshal(listCursor{UpdatedAt: updatedAt, MemoryID: memoryID})
+func signCursor(key []byte, purpose string, raw []byte) string {
 	payload := base64.RawURLEncoding.EncodeToString(raw)
 	mac := hmac.New(sha256.New, key)
-	mac.Write([]byte(payload))
+	mac.Write([]byte(purpose + ":" + payload))
 	return payload + "." + base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
 }
 
-// decodeCursor verifies the HMAC before decoding the payload. Any modification
-// to the payload fails verification and returns invalid_request.
-func decodeCursor(key []byte, value string) (*listCursor, error) {
+func verifyCursor(key []byte, purpose, value string) ([]byte, error) {
 	parts := strings.SplitN(value, ".", 2)
 	if len(parts) != 2 {
 		return nil, protocol.Invalid("cursor is invalid")
 	}
 	payload, signature := parts[0], parts[1]
 	mac := hmac.New(sha256.New, key)
-	mac.Write([]byte(payload))
+	mac.Write([]byte(purpose + ":" + payload))
 	provided, err := base64.RawURLEncoding.DecodeString(signature)
 	if err != nil || !hmac.Equal(provided, mac.Sum(nil)) {
 		return nil, protocol.Invalid("cursor is invalid")
@@ -270,6 +297,57 @@ func decodeCursor(key []byte, value string) (*listCursor, error) {
 	raw, err := base64.RawURLEncoding.DecodeString(payload)
 	if err != nil {
 		return nil, protocol.Invalid("cursor is invalid")
+	}
+	return raw, nil
+}
+
+type searchCursor struct {
+	Score     float64 `json:"score"`
+	UpdatedAt int64   `json:"updated_at"`
+	MemoryID  string  `json:"memory_id"`
+}
+
+func encodeSearchCursor(key []byte, score float64, updatedAt int64, memoryID string) string {
+	raw, _ := json.Marshal(searchCursor{Score: score, UpdatedAt: updatedAt, MemoryID: memoryID})
+	return signCursor(key, "search", raw)
+}
+
+func decodeSearchCursor(key []byte, value string) (*searchCursor, error) {
+	raw, err := verifyCursor(key, "search", value)
+	if err != nil {
+		return nil, err
+	}
+	var c searchCursor
+	if err := json.Unmarshal(raw, &c); err != nil {
+		return nil, protocol.Invalid("cursor is invalid")
+	}
+	return &c, nil
+}
+
+func afterSearchCursor(h protocol.SearchHit, c searchCursor) bool {
+	if h.Score != c.Score {
+		return h.Score < c.Score
+	}
+	if h.UpdatedAt.Unix() != c.UpdatedAt {
+		return h.UpdatedAt.Unix() < c.UpdatedAt
+	}
+	return h.ID > c.MemoryID
+}
+
+// encodeCursor signs the keyset payload with the per-HOME HMAC key so that a
+// caller cannot forge or alter a cursor and silently change the pagination
+// starting point.
+func encodeCursor(key []byte, updatedAt int64, memoryID string) string {
+	raw, _ := json.Marshal(listCursor{UpdatedAt: updatedAt, MemoryID: memoryID})
+	return signCursor(key, "list", raw)
+}
+
+// decodeCursor verifies the HMAC before decoding the payload. Any modification
+// to the payload fails verification and returns invalid_request.
+func decodeCursor(key []byte, value string) (*listCursor, error) {
+	raw, err := verifyCursor(key, "list", value)
+	if err != nil {
+		return nil, err
 	}
 	var cursor listCursor
 	if err := json.Unmarshal(raw, &cursor); err != nil || cursor.MemoryID == "" {

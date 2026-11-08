@@ -127,6 +127,7 @@ export const parameterSpecs: Record<string, Record<string, ParamSpec>> = {
       description:
         "Restrict results to memories visible on this git branch. Omit to auto-detect the agent's current branch; a memory with no branch restriction is always visible.",
     },
+    cursor: { type: "string", description: "Opaque pagination cursor; pass back verbatim." },
   },
   "memory-list": {
     workspace_id: workspaceId,

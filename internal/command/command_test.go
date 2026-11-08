@@ -282,6 +282,43 @@ func TestMemoryListPagination(t *testing.T) {
 	}), protocol.CodeInvalidRequest)
 }
 
+func TestMemorySearchPagination(t *testing.T) {
+	ctx := context.Background()
+	storeRoot := filepath.Join(t.TempDir(), "store")
+	project := t.TempDir()
+	wid := wantData[protocol.WorkspaceRegisterData](t,
+		call(t, ctx, storeRoot, "workspace-register", map[string]any{"path": project})).Workspace.ID
+	for index := 0; index < 3; index++ {
+		wantData[protocol.MemoryCreateData](t, call(t, ctx, storeRoot, "memory-create", map[string]any{
+			"workspace_id": wid, "content": "pagination token", "kind": "note", "label": string(rune('a' + index)),
+		}))
+	}
+	first := wantData[protocol.MemorySearchData](t, call(t, ctx, storeRoot, "memory-search", map[string]any{
+		"workspace_id": wid, "query": "pagination", "limit": 2,
+	}))
+	if len(first.Memories) != 2 || first.NextCursor == nil {
+		t.Fatalf("first page = %#v", first)
+	}
+	second := wantData[protocol.MemorySearchData](t, call(t, ctx, storeRoot, "memory-search", map[string]any{
+		"workspace_id": wid, "query": "pagination", "limit": 2, "cursor": *first.NextCursor,
+	}))
+	if len(second.Memories) != 1 || second.NextCursor != nil {
+		t.Fatalf("second page = %#v", second)
+	}
+	if second.Memories[0].ID == first.Memories[0].ID || second.Memories[0].ID == first.Memories[1].ID {
+		t.Fatalf("duplicate hit across pages: first=%#v second=%#v", first.Memories, second.Memories)
+	}
+	wantError(t, call(t, ctx, storeRoot, "memory-search", map[string]any{
+		"workspace_id": wid, "query": "pagination", "cursor": "garbage",
+	}), protocol.CodeInvalidRequest)
+	listPage := wantData[protocol.MemoryListData](t, call(t, ctx, storeRoot, "memory-list", map[string]any{
+		"workspace_id": wid, "limit": 1,
+	}))
+	wantError(t, call(t, ctx, storeRoot, "memory-search", map[string]any{
+		"workspace_id": wid, "query": "pagination", "cursor": *listPage.NextCursor,
+	}), protocol.CodeInvalidRequest)
+}
+
 func TestMemoryHistoryAndRollback(t *testing.T) {
 	ctx := context.Background()
 	storeRoot := filepath.Join(t.TempDir(), "store")

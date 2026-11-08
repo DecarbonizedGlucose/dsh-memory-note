@@ -106,9 +106,11 @@ type MemorySearchRequest struct {
 	Filter      *SearchFilter `json:"filter,omitempty"`
 	Limit       *int          `json:"limit,omitempty"`
 	Branch      *string       `json:"branch,omitempty"`
+	Cursor      *string       `json:"cursor,omitempty"`
 }
 type MemorySearchData struct {
-	Memories []SearchHit `json:"memories"`
+	Memories   []SearchHit `json:"memories"`
+	NextCursor *string     `json:"next_cursor,omitempty"`
 }
 
 type MemoryListRequest struct {
