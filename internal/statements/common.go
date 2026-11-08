@@ -3,7 +3,7 @@
 package statements
 
 const (
-	SchemaVersion       = 6
+	SchemaVersion       = 7
 	MetaApplicationID   = 0x44534d4d // DSMM
 	MemoryApplicationID = 0x44534d57 // DSMW
 

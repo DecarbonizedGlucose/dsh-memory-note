@@ -58,6 +58,9 @@ func MemoryDB(homePath string, workspaceID int64) string {
 	return filepath.Join(MemoryDir(homePath), name)
 }
 
+// ConfigFile returns the path to config.json inside homePath.
+func ConfigFile(homePath string) string { return filepath.Join(homePath, "config.json") }
+
 // SyncFile flushes a regular file to disk. It opens the file read-write
 // because Windows cannot flush buffers on a read-only handle.
 func SyncFile(path string) error {

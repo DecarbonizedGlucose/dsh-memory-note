@@ -16,6 +16,7 @@ import (
 	_ "modernc.org/sqlite"
 
 	"github.com/DecarbonizedGlucose/dsh-memory-note/internal/memory"
+	"github.com/DecarbonizedGlucose/dsh-memory-note/internal/config"
 	"github.com/DecarbonizedGlucose/dsh-memory-note/internal/protocol"
 	"github.com/DecarbonizedGlucose/dsh-memory-note/internal/statements"
 	"github.com/DecarbonizedGlucose/dsh-memory-note/internal/storage"
@@ -63,6 +64,12 @@ func InitRoot(ctx context.Context, storeRoot string) (bool, error) {
 		return false, internalError("cannot close meta database")
 	}
 	if err := storage.SyncFile(storage.MetaDB(temp)); err != nil {
+		return false, err
+	}
+	if err := os.WriteFile(storage.ConfigFile(temp), config.DefaultJSON(), 0o600); err != nil {
+		return false, internalError("cannot write config file")
+	}
+	if err := storage.SyncFile(storage.ConfigFile(temp)); err != nil {
 		return false, err
 	}
 	if err := storage.SyncDir(temp); err != nil {

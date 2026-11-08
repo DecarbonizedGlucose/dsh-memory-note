@@ -244,7 +244,7 @@ const TOOL_NAMES: Record<string, { name: string; description: string }> = {
   "memory-search": {
     name: "memory_search",
     description:
-      "Retrieve candidate active memories with local FTS5 lexical search and/or exact kind, label, and time filters. A higher score is a better BM25 match; this is candidate retrieval, not a relevance verdict. Each hit carries a citation (memory_id + version); pass citation.memory_id and citation.version as a later mutation's memory_id and expected_version so a change between search and write surfaces as version_conflict.",
+      "Retrieve candidate active memories with hybrid search (FTS5 trigram + optional semantic embedding) and/or exact filters, with cursor pagination. Each hit carries a citation (memory_id + version) for safe optimistic-lock writes.",
   },
   "memory-list": {
     name: "memory_list",

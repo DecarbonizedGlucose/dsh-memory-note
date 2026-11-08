@@ -6,9 +6,9 @@ const (
 	CreateMemoryInfo = `CREATE TABLE memory_info (
 		id INTEGER PRIMARY KEY CHECK(id = 1),
 		workspace_id INTEGER NOT NULL CHECK(workspace_id BETWEEN 1 AND 9007199254740991),
-		schema_version INTEGER NOT NULL CHECK(schema_version = 6)
+		schema_version INTEGER NOT NULL CHECK(schema_version = 7)
 	)`
-	InsertMemoryInfo = `INSERT INTO memory_info(id, workspace_id, schema_version) VALUES(1, ?, 6)`
+	InsertMemoryInfo = `INSERT INTO memory_info(id, workspace_id, schema_version) VALUES(1, ?, 7)`
 	ReadMemoryInfo   = `SELECT workspace_id, schema_version FROM memory_info WHERE id = 1`
 
 	CreateMemories = `CREATE TABLE memories (
@@ -28,6 +28,8 @@ const (
 		created_offset INTEGER NOT NULL CHECK(created_offset BETWEEN -840 AND 840),
 		updated_at INTEGER NOT NULL,
 		updated_offset INTEGER NOT NULL CHECK(updated_offset BETWEEN -840 AND 840),
+		embedding BLOB,
+		embedding_model TEXT,
 		PRIMARY KEY (workspace_id, memory_id),
 		FOREIGN KEY (workspace_id, supersedes) REFERENCES memories(workspace_id, memory_id),
 		FOREIGN KEY (workspace_id, superseded_by) REFERENCES memories(workspace_id, memory_id)
@@ -75,7 +77,7 @@ const (
 		label,
 		content = 'memories',
 		content_rowid = 'rowid',
-		tokenize = 'unicode61 remove_diacritics 0'
+		tokenize = 'trigram'
 	)`
 	CreateMemoryFTSInsert = `CREATE TRIGGER memories_fts_after_insert AFTER INSERT ON memories BEGIN
 		INSERT INTO memory_fts(rowid, content, kind, label)

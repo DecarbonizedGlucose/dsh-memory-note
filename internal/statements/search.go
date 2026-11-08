@@ -60,3 +60,20 @@ func writeBound(query *strings.Builder, column, operator string, present bool) {
 	query.WriteString(operator)
 	query.WriteString(" ?")
 }
+
+// MemorySearchEmbeddings builds the query for vector candidates matching the active embedding model.
+func MemorySearchEmbeddings(kindCount, labelCount int, createdAfter, createdBefore, updatedAfter, updatedBefore bool) string {
+	var query strings.Builder
+	query.WriteString(`SELECT m.memory_id, m.workspace_id, m.content, m.kind, m.label, m.branches_json, m.source_json, m.metadata_json,
+		m.state, m.version, m.supersedes, m.superseded_by, m.created_at, m.created_offset,
+		m.updated_at, m.updated_offset, m.embedding
+		FROM memories AS m
+		WHERE m.workspace_id = ? AND m.state = 'active' AND m.embedding_model = ? AND m.embedding IS NOT NULL`)
+	writeIn(&query, "m.kind", kindCount)
+	writeIn(&query, "m.label", labelCount)
+	writeBound(&query, "m.created_at", ">=", createdAfter)
+	writeBound(&query, "m.created_at", "<=", createdBefore)
+	writeBound(&query, "m.updated_at", ">=", updatedAfter)
+	writeBound(&query, "m.updated_at", "<=", updatedBefore)
+	return query.String()
+}

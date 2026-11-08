@@ -4,12 +4,14 @@ package command
 import (
 	"context"
 
+	"github.com/DecarbonizedGlucose/dsh-memory-note/internal/config"
 	"github.com/DecarbonizedGlucose/dsh-memory-note/internal/protocol"
 )
 
 // Run dispatches exactly one subcommand. sessionID is the owning Session's
 // ID; every workspace lock acquired by the command is recorded under it.
 func Run(ctx context.Context, storeRoot, sessionID, name, raw string) protocol.Response {
+	cfg := config.Load(storeRoot)
 	var data any
 	var err error
 	switch name {
@@ -24,7 +26,7 @@ func Run(ctx context.Context, storeRoot, sessionID, name, raw string) protocol.R
 	case "workspace-delete":
 		data, err = workspaceDelete(ctx, storeRoot, sessionID, raw)
 	case "memory-search":
-		data, err = memorySearch(ctx, storeRoot, sessionID, raw)
+		data, err = memorySearch(ctx, storeRoot, sessionID, cfg, raw)
 	case "memory-list":
 		data, err = memoryList(ctx, storeRoot, sessionID, raw)
 	case "memory-get":

@@ -13,11 +13,12 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/DecarbonizedGlucose/dsh-memory-note/internal/config"
 	memorystore "github.com/DecarbonizedGlucose/dsh-memory-note/internal/memory"
 	"github.com/DecarbonizedGlucose/dsh-memory-note/internal/protocol"
 )
 
-func memorySearch(ctx context.Context, storeRoot, sessionID, raw string) (protocol.MemorySearchData, error) {
+func memorySearch(ctx context.Context, storeRoot, sessionID string, cfg config.Config, raw string) (protocol.MemorySearchData, error) {
 	var request protocol.MemorySearchRequest
 	if err := protocol.Decode(raw, &request); err != nil {
 		return protocol.MemorySearchData{}, err
@@ -58,28 +59,77 @@ func memorySearch(ctx context.Context, storeRoot, sessionID, raw string) (protoc
 	if err != nil {
 		return protocol.MemorySearchData{}, err
 	}
+	var vecScores map[string]float64
+	var vecMemories map[string]protocol.Memory
+	if strings.TrimSpace(request.Query) != "" {
+		if cfg.Embedding.Enabled() {
+			if qVec, err := memorystore.Embed(ctx, cfg.Embedding, request.Query); err == nil {
+				if embCandidates, err := tx.SearchEmbeddings(ctx, options, cfg.Embedding.Model); err == nil {
+					vecScores = make(map[string]float64, len(embCandidates))
+					vecMemories = make(map[string]protocol.Memory, len(embCandidates))
+					for _, ec := range embCandidates {
+						if !matchesBranch(ec.Memory.Branches, request.Branch) {
+							continue
+						}
+						sim := memorystore.DotProduct(qVec, ec.Embedding)
+						if sim >= 0.2 {
+							vecScores[ec.Memory.ID] = sim
+							vecMemories[ec.Memory.ID] = ec.Memory
+						}
+					}
+				}
+			}
+		}
+	}
 	if err := tx.Commit(); err != nil {
 		return protocol.MemorySearchData{}, protocol.NewError(protocol.CodeInternal, "cannot finish memory search")
 	}
 
 	hits := make([]protocol.SearchHit, 0)
+	seen := make(map[string]struct{})
+	maxBM25 := 0.0
+	for _, c := range candidates {
+		if len(terms) != 0 && -c.Rank > maxBM25 {
+			maxBM25 = -c.Rank
+		}
+	}
 	for _, candidate := range candidates {
 		item := candidate.Memory
 		if !matchesBranch(item.Branches, request.Branch) {
 			continue
 		}
 		matchedTerms := countMatchedTerms(item, terms)
-		if len(terms) != 0 && matchedTerms == 0 {
+		if len(terms) != 0 && matchedTerms == 0 && vecScores[item.ID] == 0 {
 			continue
 		}
-		score := 0.0
+		bm25Score := 0.0
 		if len(terms) != 0 {
-			score = -candidate.Rank
+			bm25Score = -candidate.Rank
 		}
+		score := bm25Score
+		if len(vecScores) > 0 {
+			normBM25 := 0.0
+			if maxBM25 > 0 {
+				normBM25 = bm25Score / maxBM25
+			}
+			score = cfg.Search.BM25Weight*normBM25 + cfg.Search.VecWeight*vecScores[item.ID]
+		}
+		seen[item.ID] = struct{}{}
 		hits = append(hits, protocol.SearchHit{
 			ID: item.ID, Kind: item.Kind, Label: item.Label, Version: item.Version,
 			Citation: protocol.Citation{MemoryID: item.ID, Version: item.Version},
 			Snippet:  snippet(item.Content), Score: score, MatchedTerms: matchedTerms, UpdatedAt: item.UpdatedAt,
+		})
+	}
+	for id, vScore := range vecScores {
+		if _, ok := seen[id]; ok {
+			continue
+		}
+		item := vecMemories[id]
+		hits = append(hits, protocol.SearchHit{
+			ID: item.ID, Kind: item.Kind, Label: item.Label, Version: item.Version,
+			Citation: protocol.Citation{MemoryID: item.ID, Version: item.Version},
+			Snippet:  snippet(item.Content), Score: cfg.Search.VecWeight * vScore, MatchedTerms: countMatchedTerms(item, terms), UpdatedAt: item.UpdatedAt,
 		})
 	}
 	sort.Slice(hits, func(i, j int) bool {

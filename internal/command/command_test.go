@@ -199,12 +199,12 @@ func TestMemorySearchFTS(t *testing.T) {
 		t.Fatalf("ranked FTS result = %#v", result)
 	}
 
-	// FTS token matching is not the old application substring scan.
+	// Trigram FTS supports substring matching across tokens and code identifiers.
 	substring := wantData[protocol.MemorySearchData](t, call(t, ctx, storeRoot, "memory-search", map[string]any{
 		"workspace_id": wid, "query": "lite",
 	}))
-	if len(substring.Memories) != 0 {
-		t.Fatalf("substring unexpectedly matched FTS token: %#v", substring)
+	if len(substring.Memories) != 2 {
+		t.Fatalf("trigram substring expected 2 matches, got: %#v", substring)
 	}
 
 	// FTS operators in caller text become ordinary quoted terms. NOT does not
