@@ -5,6 +5,8 @@
 import type { Context } from "@deepseek-ai/cordis";
 import Schema from "@deepseek-ai/schemastery";
 import { registerMemoryNoteTools } from "./tools.js";
+import { registerMemoryNoteCommands } from "./commands.js";
+import { registerMemoryDigestHook } from "./hooks.js";
 
 export const name = "memory-note";
 
@@ -26,10 +28,13 @@ export const Config: Schema<Config> = Schema.object({
 });
 
 export function apply(ctx: Context, config: Config) {
-  registerMemoryNoteTools(ctx, {
+  const coreConfig = {
     binaryPath: config.binaryPath,
     timeoutMs: config.timeoutMs,
     home: config.home,
-  });
-  console.log("[memory-note] plugin loaded: 15 tools registered");
+  };
+  registerMemoryNoteTools(ctx, coreConfig);
+  registerMemoryNoteCommands(ctx, coreConfig);
+  registerMemoryDigestHook(ctx, coreConfig);
+  console.log("[memory-note] plugin loaded");
 }

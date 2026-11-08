@@ -202,19 +202,19 @@ test("UI cards hide protocol handles from humans", () => {
   assert.doesNotMatch(meta.text, /mem_|version|state|workspace_id|fact|kind|label/);
 });
 
-test("apply registers exactly the 15 business tools", () => {
+test("apply registers exactly the 7 core LLM business tools", () => {
   const { tools } = makeContext();
-  assert.equal(tools.length, 15);
+  assert.equal(tools.length, 7);
   const names = tools.map((tool) => tool.name);
-  assert.ok(names.includes("memory_create") && names.includes("workspace_register"));
-  assert.ok(names.includes("memory_history") && names.includes("memory_diff"));
+  assert.ok(names.includes("memory_create") && names.includes("memory_search"));
+  assert.ok(!names.includes("workspace_register") && !names.includes("memory_delete"));
   assert.ok(!names.includes("version") && !names.includes("help"));
 });
 
 test("memory tool descriptions keep protocol metadata out of user replies", () => {
   const { tools } = makeContext();
   const memoryTools = tools.filter((tool) => tool.name.startsWith("memory_"));
-  assert.equal(memoryTools.length, 10);
+  assert.equal(memoryTools.length, 7);
   for (const tool of memoryTools) {
     assert.match(tool.description, /internal tool state/);
     assert.match(tool.description, /Do not repeat them in user-facing replies/);
