@@ -317,7 +317,7 @@ filter 规则：
 query 规则：
 
 1. Go 按连续 Unicode letter/number（类别 L\* 与 N\*）切分 query，将 ASCII A–Z 折叠为 a–z，保序去重且不做 Unicode 归一化。得到的 term 会作为 FTS 值逐项加引号，再用 `OR` 连接；调用方文本不会被当作原始 FTS 语法解释；
-2. SQLite 使用 `unicode61 remove_diacritics 0` 对索引中的 `content`、`kind` 与 `label` 分词。`MATCH` 命中至少一个 query term 的记录进入候选集，且只允许 active 记录；
+2. SQLite 使用 `trigram` 对索引中的 `content`、`kind` 与 `label` 分词。`MATCH` 命中至少一个 query term 的记录进入候选集，且只允许 active 记录；
 3. kind、label 与时间过滤作为普通 SQL 条件执行，语义仍遵循上面的 filter 规则；
 4. 数据库最多返回 `max(4 × limit, 32)` 条候选，先按 SQLite BM25 rank，再按 `updated_at DESC, memory_id ASC` 排序；
 5. Go 对候选做复核：prepared term 在 `content`、`kind` 与 `label` 中按 substring 匹配，仍只折叠 ASCII 大小写。复核没有命中 term 的候选被丢弃；`matched_terms` 是复核命中的 distinct query term 数；

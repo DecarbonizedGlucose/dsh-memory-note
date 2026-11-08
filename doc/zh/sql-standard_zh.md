@@ -170,7 +170,7 @@ CREATE VIRTUAL TABLE memory_fts USING fts5(
   label,
   content = 'memories',
   content_rowid = 'rowid',
-  tokenize = 'unicode61 remove_diacritics 0'
+  tokenize = 'trigram'
 );
 
 CREATE TRIGGER memories_fts_after_insert AFTER INSERT ON memories BEGIN

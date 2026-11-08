@@ -317,7 +317,7 @@ Filter rules:
 Query rules:
 
 1. Go splits the query on maximal runs of Unicode letters/digits (categories L\* and N\*), folds ASCII A–Z to a–z, removes duplicate terms in order, and does no Unicode normalization. The resulting terms are quoted as FTS values and joined with `OR`; caller text is never interpreted as raw FTS syntax.
-2. SQLite tokenizes indexed `content`, `kind`, and `label` with `unicode61 remove_diacritics 0`. A record enters the candidate set when `MATCH` finds at least one query term. Only active records are eligible.
+2. SQLite tokenizes indexed `content`, `kind`, and `label` with `trigram`. A record enters the candidate set when `MATCH` finds at least one query term. Only active records are eligible.
 3. Kind, label, and time filters are applied as ordinary SQL conditions and remain governed by the filter rules above.
 4. The database returns at most `max(4 × limit, 32)` candidates, ordered by SQLite BM25 rank, then `updated_at DESC, memory_id ASC`.
 5. Go rechecks each candidate by substring matching the prepared terms against `content`, `kind`, and `label`, using ASCII-only case folding. A candidate with no rechecked term is discarded. `matched_terms` is the number of distinct query terms found by this check.
