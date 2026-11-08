@@ -319,6 +319,32 @@ func TestMemorySearchPagination(t *testing.T) {
 	}), protocol.CodeInvalidRequest)
 }
 
+func TestMemoryDigest(t *testing.T) {
+	ctx := context.Background()
+	storeRoot := filepath.Join(t.TempDir(), "store")
+	project := t.TempDir()
+	wid := wantData[protocol.WorkspaceRegisterData](t,
+		call(t, ctx, storeRoot, "workspace-register", map[string]any{"path": project})).Workspace.ID
+	for index := 0; index < 3; index++ {
+		wantData[protocol.MemoryCreateData](t, call(t, ctx, storeRoot, "memory-create", map[string]any{
+			"workspace_id": wid, "content": "digest item content", "kind": "note", "label": string(rune('a' + index)),
+		}))
+	}
+	first := wantData[protocol.MemoryDigestData](t, call(t, ctx, storeRoot, "memory-digest", map[string]any{
+		"workspace_id": wid, "limit": 5,
+	}))
+	if len(first.Memories) != 3 || first.Memories[0].Snippet == "" {
+		t.Fatalf("first digest = %#v", first)
+	}
+	since := first.Memories[0].UpdatedAt.Unix()
+	empty := wantData[protocol.MemoryDigestData](t, call(t, ctx, storeRoot, "memory-digest", map[string]any{
+		"workspace_id": wid, "limit": 5, "since": since,
+	}))
+	if len(empty.Memories) != 0 {
+		t.Fatalf("expected empty incremental digest, got %#v", empty)
+	}
+}
+
 func TestMemoryHistoryAndRollback(t *testing.T) {
 	ctx := context.Background()
 	storeRoot := filepath.Join(t.TempDir(), "store")

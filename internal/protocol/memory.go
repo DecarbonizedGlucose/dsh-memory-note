@@ -123,6 +123,23 @@ type MemoryListData struct {
 	NextCursor *string    `json:"next_cursor,omitempty"`
 }
 
+type MemoryDigestRequest struct {
+	WorkspaceID int64  `json:"workspace_id"`
+	Limit       *int   `json:"limit,omitempty"`
+	Since       *int64 `json:"since,omitempty"`
+}
+type DigestItem struct {
+	ID        string    `json:"id"`
+	Kind      string    `json:"kind"`
+	Label     *string   `json:"label,omitempty"`
+	Version   int64     `json:"version"`
+	Snippet   string    `json:"snippet"`
+	UpdatedAt Timestamp `json:"updated_at"`
+}
+type MemoryDigestData struct {
+	Memories []DigestItem `json:"memories"`
+}
+
 type MemoryGetRequest struct {
 	WorkspaceID int64  `json:"workspace_id"`
 	MemoryID    string `json:"memory_id"`

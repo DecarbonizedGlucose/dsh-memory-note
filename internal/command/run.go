@@ -29,6 +29,8 @@ func Run(ctx context.Context, storeRoot, sessionID, name, raw string) protocol.R
 		data, err = memorySearch(ctx, storeRoot, sessionID, cfg, raw)
 	case "memory-list":
 		data, err = memoryList(ctx, storeRoot, sessionID, raw)
+	case "memory-digest":
+		data, err = memoryDigest(ctx, storeRoot, sessionID, raw)
 	case "memory-get":
 		data, err = memoryGet(ctx, storeRoot, sessionID, raw)
 	case "memory-history":

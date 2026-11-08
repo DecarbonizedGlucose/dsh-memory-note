@@ -860,6 +860,65 @@ func applyUpdate(item *protocol.Memory, request protocol.MemoryUpdateRequest) {
 	}
 }
 
+func memoryDigest(ctx context.Context, storeRoot, sessionID, raw string) (protocol.MemoryDigestData, error) {
+	var request protocol.MemoryDigestRequest
+	if err := protocol.Decode(raw, &request); err != nil {
+		return protocol.MemoryDigestData{}, err
+	}
+	if request.WorkspaceID <= 0 {
+		return protocol.MemoryDigestData{}, protocol.Invalid("workspace_id must be positive")
+	}
+	limit := 5
+	if request.Limit != nil {
+		if *request.Limit < 1 || *request.Limit > 20 {
+			return protocol.MemoryDigestData{}, protocol.Invalid("limit must be between 1 and 20")
+		}
+		limit = *request.Limit
+	}
+	run, err := begin(ctx, storeRoot, sessionID, request.WorkspaceID, lockRead, true)
+	if err != nil {
+		return protocol.MemoryDigestData{}, err
+	}
+	defer run.Release()
+	store, err := run.memoryStore(ctx, request.WorkspaceID)
+	if err != nil {
+		return protocol.MemoryDigestData{}, err
+	}
+	defer store.Close()
+	tx, err := store.Begin(ctx, true)
+	if err != nil {
+		return protocol.MemoryDigestData{}, err
+	}
+	defer tx.Rollback()
+	rows, err := tx.List(ctx, nil, "", limit*4)
+	if err != nil {
+		return protocol.MemoryDigestData{}, err
+	}
+	if err := tx.Commit(); err != nil {
+		return protocol.MemoryDigestData{}, protocol.NewError(protocol.CodeInternal, "cannot finish memory digest")
+	}
+	if err := run.Commit(ctx); err != nil {
+		return protocol.MemoryDigestData{}, err
+	}
+	items := make([]protocol.DigestItem, 0, limit)
+	for _, row := range rows {
+		if row.State != "active" {
+			continue
+		}
+		if request.Since != nil && row.UpdatedAt.Unix() <= *request.Since {
+			continue
+		}
+		items = append(items, protocol.DigestItem{
+			ID: row.ID, Kind: row.Kind, Label: row.Label, Version: row.Version,
+			Snippet: snippet(row.Content), UpdatedAt: row.UpdatedAt,
+		})
+		if len(items) == limit {
+			break
+		}
+	}
+	return protocol.MemoryDigestData{Memories: items}, nil
+}
+
 func checkSearch(request protocol.MemorySearchRequest) ([]string, []string, []string, int, error) {
 	if err := validWorkspaceID(request.WorkspaceID); err != nil {
 		return nil, nil, nil, 0, err
