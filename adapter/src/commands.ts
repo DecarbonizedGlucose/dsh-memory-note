@@ -17,26 +17,38 @@ const COMMAND_SUBCOMMANDS: Record<string, string> = {
 
 export function registerMemoryNoteCommands(ctx: Context, config: MemoryNoteConfig): void {
   const anyCtx = ctx as unknown as {
-    commands?: { register?: (spec: { name: string; description: string; execute: (args: { argv?: string[]; cwd?: string }) => Promise<string> }) => void };
+    inject?: (deps: string[], cb: (subCtx: any) => void) => void;
   };
-  if (typeof anyCtx.commands?.register !== "function") return;
+  if (typeof anyCtx.inject !== "function") return;
 
-  anyCtx.commands.register({
-    name: "memory",
-    description: "Manage workspace memories (list, search, history, diff, rollback, delete, workspace-*).",
-    execute: async ({ argv = [], cwd }) => {
-      const [action, ...rest] = argv;
-      const subcommand = action ? COMMAND_SUBCOMMANDS[action] : undefined;
-      if (!subcommand) {
-        return `Usage: /memory <${Object.keys(COMMAND_SUBCOMMANDS).join("|")}> [json_args]`;
-      }
-      const payload: Record<string, unknown> = rest[0] ? (JSON.parse(rest[0]) as Record<string, unknown>) : {};
-      if (!subcommand.startsWith("workspace-") && payload.workspace_id === undefined) {
-        const resolved = (await runCore(config, "workspace-resolve", { path: cwd ?? process.cwd() })) as { workspace?: { id: number } } | undefined;
-        if (resolved?.workspace?.id) payload.workspace_id = resolved.workspace.id;
-      }
-      const result = await runCore(config, subcommand, payload as never);
-      return JSON.stringify(result, null, 2);
-    },
+  anyCtx.inject(["commands"], (subCtx: any) => {
+    if (typeof subCtx?.commands?.register !== "function") return;
+    subCtx.commands.register({
+      definitionId: "dsh-memory-note/memory",
+      name: "memory",
+      description: "Manage workspace memories (list, search, history, diff, rollback, delete, workspace-*).",
+      input: { hint: "<list|search|history|diff|rollback|delete|workspace-*> [json_args]" },
+      handler: async (invocation: { input?: string; cwd?: string }) => {
+        const raw = (invocation?.input ?? "").trim();
+        const [action, ...rest] = raw ? raw.split(/\s+/) : [];
+        const subcommand = action ? COMMAND_SUBCOMMANDS[action] : undefined;
+        if (!subcommand) {
+          return {
+            kind: "local",
+            output: `Usage: /memory <${Object.keys(COMMAND_SUBCOMMANDS).join("|")}> [json_args]`,
+          };
+        }
+        const jsonArg = rest.join(" ").trim();
+        const payload: Record<string, unknown> = jsonArg ? (JSON.parse(jsonArg) as Record<string, unknown>) : {};
+        if (!subcommand.startsWith("workspace-") && payload.workspace_id === undefined) {
+          const resolved = (await runCore(config, "workspace-resolve", {
+            path: invocation?.cwd ?? process.cwd(),
+          })) as { workspace?: { id: number } } | undefined;
+          if (resolved?.workspace?.id) payload.workspace_id = resolved.workspace.id;
+        }
+        const result = await runCore(config, subcommand, payload as never);
+        return { kind: "local", output: JSON.stringify(result, null, 2) };
+      },
+    });
   });
 }

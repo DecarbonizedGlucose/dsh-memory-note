@@ -36,5 +36,5 @@ export function apply(ctx: Context, config: Config) {
   registerMemoryNoteTools(ctx, coreConfig);
   registerMemoryNoteCommands(ctx, coreConfig);
   registerMemoryDigestHook(ctx, coreConfig);
-  console.log("[memory-note] plugin loaded");
+  console.log("[memory-note] plugin loaded: 7 tools registered");
 }
