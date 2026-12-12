@@ -487,7 +487,16 @@ func memoryDiff(ctx context.Context, storeRoot, sessionID, raw string) (protocol
 	return protocol.MemoryDiffData{FromVersion: request.FromVersion, ToVersion: request.ToVersion, Changes: changes}, nil
 }
 
-func memoryCreate(ctx context.Context, storeRoot, sessionID, raw string) (protocol.MemoryCreateData, error) {
+func maybeEmbed(ctx context.Context, tx *memorystore.Tx, cfg config.Config, memoryID, content string) {
+	if !cfg.Embedding.Enabled() {
+		return
+	}
+	if vec, err := memorystore.Embed(ctx, cfg.Embedding, content); err == nil {
+		_ = tx.UpdateEmbedding(ctx, memoryID, vec, cfg.Embedding.Model)
+	}
+}
+
+func memoryCreate(ctx context.Context, storeRoot, sessionID string, cfg config.Config, raw string) (protocol.MemoryCreateData, error) {
 	var request protocol.MemoryCreateRequest
 	if err := protocol.Decode(raw, &request); err != nil {
 		return protocol.MemoryCreateData{}, err
@@ -520,13 +529,14 @@ func memoryCreate(ctx context.Context, storeRoot, sessionID, raw string) (protoc
 	if err := tx.InsertEvent(ctx, request.WorkspaceID, item.ID, "create", nil, &item.Version, "", reason, item.CreatedAt.Time); err != nil {
 		return protocol.MemoryCreateData{}, err
 	}
+	maybeEmbed(ctx, tx, cfg, item.ID, item.Content)
 	if err := commitMemory(ctx, run, tx); err != nil {
 		return protocol.MemoryCreateData{}, err
 	}
 	return protocol.MemoryCreateData{MemoryResult: protocol.MemoryResult{Memory: item}}, nil
 }
 
-func memoryUpdate(ctx context.Context, storeRoot, sessionID, raw string) (protocol.MemoryUpdateData, error) {
+func memoryUpdate(ctx context.Context, storeRoot, sessionID string, cfg config.Config, raw string) (protocol.MemoryUpdateData, error) {
 	var request protocol.MemoryUpdateRequest
 	if err := protocol.Decode(raw, &request); err != nil {
 		return protocol.MemoryUpdateData{}, err
@@ -567,13 +577,14 @@ func memoryUpdate(ctx context.Context, storeRoot, sessionID, raw string) (protoc
 	if err := tx.Update(ctx, item, previous.Version); err != nil {
 		return protocol.MemoryUpdateData{}, err
 	}
+	maybeEmbed(ctx, tx, cfg, item.ID, item.Content)
 	if err := commitMemory(ctx, run, tx); err != nil {
 		return protocol.MemoryUpdateData{}, err
 	}
 	return protocol.MemoryUpdateData{MemoryResult: protocol.MemoryResult{Memory: item}}, nil
 }
 
-func memorySupersede(ctx context.Context, storeRoot, sessionID, raw string) (protocol.MemorySupersedeData, error) {
+func memorySupersede(ctx context.Context, storeRoot, sessionID string, cfg config.Config, raw string) (protocol.MemorySupersedeData, error) {
 	var request protocol.MemorySupersedeRequest
 	if err := protocol.Decode(raw, &request); err != nil {
 		return protocol.MemorySupersedeData{}, err
@@ -614,6 +625,7 @@ func memorySupersede(ctx context.Context, storeRoot, sessionID, raw string) (pro
 	if err := tx.Insert(ctx, newItem); err != nil {
 		return protocol.MemorySupersedeData{}, err
 	}
+	maybeEmbed(ctx, tx, cfg, newItem.ID, newItem.Content)
 	if err := tx.InsertEvent(ctx, request.WorkspaceID, old.ID, "supersede", &previous.Version, &old.Version, newItem.ID, reason, old.UpdatedAt.Time); err != nil {
 		return protocol.MemorySupersedeData{}, err
 	}

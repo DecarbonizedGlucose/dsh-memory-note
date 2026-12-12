@@ -129,7 +129,7 @@ type MemoryDigestRequest struct {
 	Since       *int64 `json:"since,omitempty"`
 }
 type DigestItem struct {
-	ID        string    `json:"id"`
+	ID        string    `json:"memory_id"`
 	Kind      string    `json:"kind"`
 	Label     *string   `json:"label,omitempty"`
 	Version   int64     `json:"version"`

@@ -2,7 +2,7 @@ import type { Context } from "@deepseek-ai/cordis";
 import { runCore, type MemoryNoteConfig } from "./func.js";
 
 type DigestMemory = {
-  id: string;
+  memory_id: string;
   kind: string;
   label?: string;
   version: number;
@@ -11,12 +11,12 @@ type DigestMemory = {
 };
 
 export function formatDigestInjection(
-  memories: Array<{ id: string; kind: string; label?: string; version: number; snippet: string }>,
+  memories: Array<{ memory_id: string; kind: string; label?: string; version: number; snippet: string }>,
 ): string {
   if (memories.length === 0) return "";
   const lines = memories.map((m) => {
     const label = m.label ? `, ${m.label}` : "";
-    return `- ${m.id} (${m.kind}${label}, v${m.version}): ${m.snippet}`;
+    return `- ${m.memory_id} (${m.kind}${label}, v${m.version}): ${m.snippet}`;
   });
   return `[Memory Digest] Recent workspace memory updates (call memory_get for full content):\n${lines.join("\n")}`;
 }
@@ -29,8 +29,8 @@ export function registerMemoryDigestHook(ctx: Context, config: MemoryNoteConfig)
   anyCtx.on("agent/pre-step", async (stepCtx: any) => {
     try {
       const cwd = stepCtx?.cwd ?? process.cwd();
-      const resolved = (await runCore(config, "workspace-resolve", { path: cwd })) as { workspace?: { id: number } } | undefined;
-      const wid = resolved?.workspace?.id;
+      const resolved = (await runCore(config, "workspace-resolve", { path: cwd })) as { workspace?: { workspace_id: number } } | undefined;
+      const wid = resolved?.workspace?.workspace_id;
       if (!wid) return;
       const req: Record<string, string | number> = { workspace_id: wid, limit: 5 };
       if (lastSeenUpdatedAt !== undefined) req.since = lastSeenUpdatedAt;

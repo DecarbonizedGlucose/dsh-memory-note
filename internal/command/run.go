@@ -38,11 +38,11 @@ func Run(ctx context.Context, storeRoot, sessionID, name, raw string) protocol.R
 	case "memory-diff":
 		data, err = memoryDiff(ctx, storeRoot, sessionID, raw)
 	case "memory-create":
-		data, err = memoryCreate(ctx, storeRoot, sessionID, raw)
+		data, err = memoryCreate(ctx, storeRoot, sessionID, cfg, raw)
 	case "memory-update":
-		data, err = memoryUpdate(ctx, storeRoot, sessionID, raw)
+		data, err = memoryUpdate(ctx, storeRoot, sessionID, cfg, raw)
 	case "memory-supersede":
-		data, err = memorySupersede(ctx, storeRoot, sessionID, raw)
+		data, err = memorySupersede(ctx, storeRoot, sessionID, cfg, raw)
 	case "memory-invalidate":
 		data, err = memoryInvalidate(ctx, storeRoot, sessionID, raw)
 	case "memory-delete":
