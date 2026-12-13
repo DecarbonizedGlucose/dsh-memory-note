@@ -1,5 +1,6 @@
+import { randomUUID } from "node:crypto";
 import type { Context } from "@deepseek-ai/cordis";
-import { runCore, type MemoryNoteConfig } from "./func.js";
+import { coreOptions, runCore, type MemoryNoteConfig } from "./func.js";
 
 type DigestMemory = {
   memory_id: string;
@@ -22,21 +23,31 @@ export function formatDigestInjection(
 }
 
 export function registerMemoryDigestHook(ctx: Context, config: MemoryNoteConfig): void {
-  const anyCtx = ctx as unknown as { on?: (event: string, cb: (payload: any) => Promise<void> | void) => void };
+  const anyCtx = ctx as unknown as {
+    on?: (event: string, cb: (payload: any, next: () => Promise<any>) => Promise<any>) => void;
+  };
   if (typeof anyCtx.on !== "function") return;
   let lastSeenUpdatedAt: number | undefined;
 
-  anyCtx.on("agent/pre-step", async (stepCtx: any) => {
+  anyCtx.on("agent/pre-step", async (stepCtx: any, next: () => Promise<any>) => {
+    const decision = await next();
+    if (!decision || decision.kind !== "enter" || !Array.isArray(decision.messages)) {
+      return decision;
+    }
     try {
-      const cwd = stepCtx?.cwd ?? process.cwd();
-      const resolved = (await runCore(config, "workspace-resolve", { path: cwd })) as { workspace?: { workspace_id: number } } | undefined;
+      const sessionCwd = stepCtx?.agent?.session?.header?.cwd ?? stepCtx?.session?.header?.cwd ?? stepCtx?.cwd;
+      if (typeof sessionCwd !== "string" || !sessionCwd) return decision;
+      const opts = coreOptions(config);
+      const resolved = (await runCore(opts, "workspace-resolve", { path: sessionCwd })) as
+        | { workspace?: { workspace_id: number } }
+        | undefined;
       const wid = resolved?.workspace?.workspace_id;
-      if (!wid) return;
+      if (!wid) return decision;
       const req: Record<string, string | number> = { workspace_id: wid, limit: 5 };
       if (lastSeenUpdatedAt !== undefined) req.since = lastSeenUpdatedAt;
-      const digest = (await runCore(config, "memory-digest", req)) as { memories?: DigestMemory[] } | undefined;
+      const digest = (await runCore(opts, "memory-digest", req)) as { memories?: DigestMemory[] } | undefined;
       const memories = digest?.memories ?? [];
-      if (memories.length === 0) return;
+      if (memories.length === 0) return decision;
       for (const m of memories) {
         const ts = Math.floor(Date.parse(m.updated_at) / 1000);
         if (Number.isFinite(ts) && (lastSeenUpdatedAt === undefined || ts > lastSeenUpdatedAt)) {
@@ -44,15 +55,21 @@ export function registerMemoryDigestHook(ctx: Context, config: MemoryNoteConfig)
         }
       }
       const note = formatDigestInjection(memories);
-      if (note && stepCtx && typeof stepCtx === "object") {
-        if (typeof stepCtx.systemPrompt === "string") {
-          stepCtx.systemPrompt = `${stepCtx.systemPrompt}\n\n${note}`;
-        } else if (Array.isArray(stepCtx.messages)) {
-          stepCtx.messages.push({ role: "system", content: note });
-        }
-      }
+      if (!note) return decision;
+      return {
+        ...decision,
+        messages: [
+          ...decision.messages,
+          {
+            id: `msg-digest-${randomUUID()}`,
+            role: "user",
+            source: { kind: "memory-digest" },
+            content: [{ type: "text", text: note }],
+          },
+        ],
+      };
     } catch {
-      // Never block the agent loop if memory digest fails.
+      return decision;
     }
   });
 }

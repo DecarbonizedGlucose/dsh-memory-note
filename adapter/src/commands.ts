@@ -19,7 +19,10 @@ function formatCommandResult(action: string, res: any): string {
     const label = m.label ? ` [${m.label}]` : "";
     return `${m.memory_id} v${m.version} (${m.kind}, ${m.state})${label}\n${m.content}`;
   }
-  if ((action === "register" || action === "resolve") && res?.workspace) {
+  if (action === "register" || action === "resolve") {
+    if (!res?.workspace) {
+      return "Workspace is not registered. Run: /memory register";
+    }
     const w = res.workspace;
     return `Workspace #${w.workspace_id}: ${w.path}`;
   }
@@ -42,19 +45,26 @@ export function registerMemoryNoteCommands(ctx: Context, config: MemoryNoteConfi
       name: "memory",
       description: "Manage workspace memories (list, search, get, history, diff, rollback, delete, register).",
       input: { hint: "<list|search <query>|get <id>|history <id>|delete <id> <ver>|register>" },
-      handler: async (invocation: { rawInput?: string; agent?: { cwd?: string } }) => {
+      handler: async (invocation: { rawInput?: string; agent?: { session?: { header?: { cwd?: unknown } } } }) => {
         try {
           const raw = (invocation?.rawInput ?? "").trim();
           const parts = raw ? raw.split(/\s+/) : [];
           const action = (parts[0] ?? "list").toLowerCase();
           const args = parts.slice(1);
-          const cwd = invocation?.agent?.cwd ?? process.cwd();
+          const sessionCwd = invocation?.agent?.session?.header?.cwd;
+          const cwd = typeof sessionCwd === "string" && sessionCwd ? sessionCwd : undefined;
           const opts = coreOptions(config);
 
           if (action === "register" || action === "resolve") {
             const targetPath = args.join(" ").trim() || cwd;
+            if (!targetPath) {
+              return { kind: "error", text: "Cannot determine session workspace path. Pass an explicit path." };
+            }
             const res = await runCore(opts, `workspace-${action}`, { path: targetPath });
             return { kind: "success", text: formatCommandResult(action, res) };
+          }
+          if (!cwd) {
+            return { kind: "error", text: "Cannot determine session workspace path (fail-closed)." };
           }
 
           const resolved = (await runCore(opts, "workspace-resolve", { path: cwd })) as

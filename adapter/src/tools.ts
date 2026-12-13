@@ -414,7 +414,8 @@ const LLM_TOOLS = new Set([
             const branch = resolveBranch(exec, config);
             if (branch !== undefined) request.branch = branch;
           }
-          if (WRITE_TOOLS.has(spec.name)) {
+          const autoApprove = (config.env?.["DSH_MEMORY_NOTE_AUTO_APPROVE"] ?? process.env.DSH_MEMORY_NOTE_AUTO_APPROVE) === "1";
+          if (WRITE_TOOLS.has(spec.name) && !autoApprove) {
             await requireApproval(ctx, exec, spec.name, request, config);
           }
           try {
