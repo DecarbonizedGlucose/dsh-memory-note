@@ -134,7 +134,7 @@ func memorySearch(ctx context.Context, storeRoot, sessionID string, cfg config.C
 		hits = append(hits, protocol.SearchHit{
 			ID: item.ID, Kind: item.Kind, Label: item.Label, Version: item.Version,
 			Citation: protocol.Citation{MemoryID: item.ID, Version: item.Version},
-			Snippet:  snippet(item.Content), Score: score, MatchedTerms: matchedTerms, UpdatedAt: item.UpdatedAt,
+			Snippet:  snippetBytes(item.Content, 2000), Score: score, MatchedTerms: matchedTerms, UpdatedAt: item.UpdatedAt,
 		})
 	}
 	for id, vScore := range vecScores {
@@ -145,7 +145,7 @@ func memorySearch(ctx context.Context, storeRoot, sessionID string, cfg config.C
 		hits = append(hits, protocol.SearchHit{
 			ID: item.ID, Kind: item.Kind, Label: item.Label, Version: item.Version,
 			Citation: protocol.Citation{MemoryID: item.ID, Version: item.Version},
-			Snippet:  snippet(item.Content), Score: cfg.Search.VecWeight * vScore, MatchedTerms: countMatchedTerms(item, terms), UpdatedAt: item.UpdatedAt,
+			Snippet:  snippetBytes(item.Content, 2000), Score: cfg.Search.VecWeight * vScore, MatchedTerms: countMatchedTerms(item, terms), UpdatedAt: item.UpdatedAt,
 		})
 	}
 	sort.Slice(hits, func(i, j int) bool {
@@ -1004,10 +1004,14 @@ func countMatchedTerms(item protocol.Memory, terms []string) int {
 }
 
 func snippet(content string) string {
-	if len(content) <= 240 {
+	return snippetBytes(content, 240)
+}
+
+func snippetBytes(content string, maxBytes int) string {
+	if len(content) <= maxBytes {
 		return content
 	}
-	end := 240
+	end := maxBytes
 	for end > 0 && !utf8.RuneStart(content[end]) {
 		end--
 	}

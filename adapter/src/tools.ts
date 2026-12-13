@@ -46,7 +46,7 @@ const FUNC_NAMES: Record<string, { name: string; description: string }> = {
   "memory-search": {
     name: "memory_search",
     description:
-      "Retrieve candidate active memories with hybrid search (FTS5 trigram + optional semantic embedding) and/or exact filters, with cursor pagination. Each hit carries a citation (memory_id + version) for safe optimistic-lock writes.",
+      "Retrieve candidate active memories with hybrid search (FTS5 trigram + optional semantic embedding) and/or exact filters, with cursor pagination. Each hit includes up to 2000 bytes of full content (no need to call memory_get unless truncated) and carries a citation (memory_id + version) for safe optimistic-lock writes.",
   },
   "memory-list": {
     name: "memory_list",
