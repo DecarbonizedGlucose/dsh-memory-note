@@ -13,9 +13,9 @@ import (
 
 	_ "modernc.org/sqlite"
 
-	"github.com/DecarbonizedGlucose/dsh-memory-note/internal/protocol"
-	"github.com/DecarbonizedGlucose/dsh-memory-note/internal/statements"
-	"github.com/DecarbonizedGlucose/dsh-memory-note/internal/storage"
+	"github.com/caelum-z/dsh-memory-note/internal/protocol"
+	"github.com/caelum-z/dsh-memory-note/internal/statements"
+	"github.com/caelum-z/dsh-memory-note/internal/storage"
 )
 
 type Store struct {

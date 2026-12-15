@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/DecarbonizedGlucose/dsh-memory-note/internal/storage"
+	"github.com/caelum-z/dsh-memory-note/internal/storage"
 )
 
 var coreBinary string

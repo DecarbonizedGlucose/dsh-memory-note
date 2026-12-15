@@ -1,4 +1,4 @@
-module github.com/DecarbonizedGlucose/dsh-memory-note
+module github.com/caelum-z/dsh-memory-note
 
 go 1.26.5
 

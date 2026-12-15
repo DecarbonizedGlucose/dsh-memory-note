@@ -8,7 +8,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/DecarbonizedGlucose/dsh-memory-note/internal/protocol"
+	"github.com/caelum-z/dsh-memory-note/internal/protocol"
 )
 
 func validWorkspaceID(value int64) error {

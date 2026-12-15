@@ -9,10 +9,10 @@ import (
 	"encoding/hex"
 	"os"
 
-	"github.com/DecarbonizedGlucose/dsh-memory-note/internal/command"
-	"github.com/DecarbonizedGlucose/dsh-memory-note/internal/meta"
-	"github.com/DecarbonizedGlucose/dsh-memory-note/internal/protocol"
-	"github.com/DecarbonizedGlucose/dsh-memory-note/internal/storage"
+	"github.com/caelum-z/dsh-memory-note/internal/command"
+	"github.com/caelum-z/dsh-memory-note/internal/meta"
+	"github.com/caelum-z/dsh-memory-note/internal/protocol"
+	"github.com/caelum-z/dsh-memory-note/internal/storage"
 )
 
 // Session is the highest-level runtime component manager for one one-shot

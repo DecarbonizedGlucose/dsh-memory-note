@@ -7,9 +7,9 @@ import (
 	"os"
 	"time"
 
-	"github.com/DecarbonizedGlucose/dsh-memory-note/internal/protocol"
-	"github.com/DecarbonizedGlucose/dsh-memory-note/internal/session"
-	"github.com/DecarbonizedGlucose/dsh-memory-note/internal/version"
+	"github.com/caelum-z/dsh-memory-note/internal/protocol"
+	"github.com/caelum-z/dsh-memory-note/internal/session"
+	"github.com/caelum-z/dsh-memory-note/internal/version"
 )
 
 const usageText = `usage: dsh-memory-note <subcommand> <json request>

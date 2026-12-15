@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/DecarbonizedGlucose/dsh-memory-note/internal/protocol"
+	"github.com/caelum-z/dsh-memory-note/internal/protocol"
 )
 
 func defaultDataDir() (string, error) {

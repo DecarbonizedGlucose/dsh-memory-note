@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/DecarbonizedGlucose/dsh-memory-note/internal/protocol"
+	"github.com/caelum-z/dsh-memory-note/internal/protocol"
 )
 
 const Env = "DSH_MEMORY_NOTE_HOME"

@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/DecarbonizedGlucose/dsh-memory-note/internal/protocol"
+	"github.com/caelum-z/dsh-memory-note/internal/protocol"
 )
 
 func TestPrepareInitializesMissingHome(t *testing.T) {

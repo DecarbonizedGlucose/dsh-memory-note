@@ -4,8 +4,8 @@ package command
 import (
 	"context"
 
-	"github.com/DecarbonizedGlucose/dsh-memory-note/internal/config"
-	"github.com/DecarbonizedGlucose/dsh-memory-note/internal/protocol"
+	"github.com/caelum-z/dsh-memory-note/internal/config"
+	"github.com/caelum-z/dsh-memory-note/internal/protocol"
 )
 
 // Run dispatches exactly one subcommand. sessionID is the owning Session's

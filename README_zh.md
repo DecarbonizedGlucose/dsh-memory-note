@@ -16,7 +16,7 @@ DeepSeek Harness -> 适配层（bundle）-> Go 核心 -> SQLite
 **Unix 类（Linux / macOS / BSD）：**
 
 ```sh
-git clone https://github.com/DecarbonizedGlucose/dsh-memory-note
+git clone https://github.com/caelum-z/dsh-memory-note
 cd dsh-memory-note
 scripts/install.sh [profile]    # profile 默认 web
 ```
@@ -24,7 +24,7 @@ scripts/install.sh [profile]    # profile 默认 web
 **Windows（PowerShell）：**
 
 ```powershell
-git clone https://github.com/DecarbonizedGlucose/dsh-memory-note
+git clone https://github.com/caelum-z/dsh-memory-note
 cd dsh-memory-note
 .\scripts\install.ps1 [-Profile web]
 ```

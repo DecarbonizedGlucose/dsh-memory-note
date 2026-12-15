@@ -5,8 +5,8 @@ import (
 	"errors"
 	"os"
 
-	"github.com/DecarbonizedGlucose/dsh-memory-note/internal/protocol"
-	"github.com/DecarbonizedGlucose/dsh-memory-note/internal/storage"
+	"github.com/caelum-z/dsh-memory-note/internal/protocol"
+	"github.com/caelum-z/dsh-memory-note/internal/storage"
 )
 
 func workspaceResolve(ctx context.Context, storeRoot, sessionID, raw string) (protocol.WorkspaceResolveData, error) {

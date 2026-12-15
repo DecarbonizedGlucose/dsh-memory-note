@@ -16,7 +16,7 @@ Requirements: `go`, `pnpm`, and `dsh` on PATH.
 **Unix-like (Linux / macOS / BSD):**
 
 ```sh
-git clone https://github.com/DecarbonizedGlucose/dsh-memory-note
+git clone https://github.com/caelum-z/dsh-memory-note
 cd dsh-memory-note
 scripts/install.sh [profile]    # default profile: web
 ```
@@ -24,7 +24,7 @@ scripts/install.sh [profile]    # default profile: web
 **Windows (PowerShell):**
 
 ```powershell
-git clone https://github.com/DecarbonizedGlucose/dsh-memory-note
+git clone https://github.com/caelum-z/dsh-memory-note
 cd dsh-memory-note
 .\scripts\install.ps1 [-Profile web]
 ```

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/DecarbonizedGlucose/dsh-memory-note/internal/config"
+	"github.com/caelum-z/dsh-memory-note/internal/config"
 )
 
 func Embed(ctx context.Context, cfg config.EmbeddingConfig, text string) ([]float32, error) {

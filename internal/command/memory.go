@@ -13,9 +13,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/DecarbonizedGlucose/dsh-memory-note/internal/config"
-	memorystore "github.com/DecarbonizedGlucose/dsh-memory-note/internal/memory"
-	"github.com/DecarbonizedGlucose/dsh-memory-note/internal/protocol"
+	"github.com/caelum-z/dsh-memory-note/internal/config"
+	memorystore "github.com/caelum-z/dsh-memory-note/internal/memory"
+	"github.com/caelum-z/dsh-memory-note/internal/protocol"
 )
 
 func memorySearch(ctx context.Context, storeRoot, sessionID string, cfg config.Config, raw string) (protocol.MemorySearchData, error) {

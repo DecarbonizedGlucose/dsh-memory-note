@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/DecarbonizedGlucose/dsh-memory-note/internal/meta"
-	"github.com/DecarbonizedGlucose/dsh-memory-note/internal/protocol"
+	"github.com/caelum-z/dsh-memory-note/internal/meta"
+	"github.com/caelum-z/dsh-memory-note/internal/protocol"
 )
 
 func TestWorkspaceAndMemoryLifecycle(t *testing.T) {

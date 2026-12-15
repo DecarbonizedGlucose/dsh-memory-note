@@ -5,7 +5,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/DecarbonizedGlucose/dsh-memory-note/internal/storage"
+	"github.com/caelum-z/dsh-memory-note/internal/storage"
 )
 
 type Config struct {
